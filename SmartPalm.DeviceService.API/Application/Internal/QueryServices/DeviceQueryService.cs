@@ -11,10 +11,19 @@ public class DeviceQueryService(IEdgeGatewayRepository gateways, IIotDeviceRepos
 
     public async Task<IReadOnlyList<ConnectivityStatusResponse>> HandleAsync(
         GetAllEdgeGatewaysQuery query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        long? ownerUserId = null,
+        IReadOnlySet<long>? plantations = null)
     {
         var now = DateTime.UtcNow;
-        return (await gateways.ListAsync(cancellationToken)).Select(value => Map(value, now)).ToArray();
+        var result = new List<ConnectivityStatusResponse>();
+        foreach (var gateway in await gateways.ListAsync(cancellationToken))
+        {
+            if (ownerUserId.HasValue && (ownerUserId.Value <= 0 || gateway.OwnerUserId != ownerUserId.Value)) continue;
+            if (plantations != null && !(await devices.ListByGatewayAsync(gateway.MacAddress, cancellationToken)).Any(d => d.IsActive && plantations.Contains(d.PlantationId))) continue;
+            result.Add(Map(gateway, now));
+        }
+        return result;
     }
 
     public async Task<ConnectivityStatusResponse> HandleAsync(
@@ -27,27 +36,31 @@ public class DeviceQueryService(IEdgeGatewayRepository gateways, IIotDeviceRepos
 
     public async Task<GatewayDevicesResponse> HandleAsync(
         GetGatewayDevicesQuery query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool includeCredentialHashes = true,
+        IReadOnlySet<long>? plantations = null)
     {
         var gateway = await RequiredGatewayAsync(query.GatewayMac, cancellationToken);
         var registered = await devices.ListByGatewayAsync(gateway.MacAddress, cancellationToken);
         return new GatewayDevicesResponse(
             gateway.MacAddress,
-            registered.Select(value => new GatewayDeviceResponse(
+            registered.Where(value => plantations == null || (value.IsActive && plantations.Contains(value.PlantationId))).Select(value => new GatewayDeviceResponse(
                 value.MacAddress,
                 value.OwnerUserId,
                 value.PlantationId,
                 value.SectorId,
-                value.BootstrapCredentialHash,
+                includeCredentialHashes ? value.BootstrapCredentialHash : null,
                 value.IsProvisioned,
                 value.IsActive)).ToArray());
     }
 
     public async Task<EdgeRegistryResponse> HandleAsync(
         GetEdgeRegistryQuery query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool includeCredentialHashes = true,
+        IReadOnlySet<long>? plantations = null)
     {
-        var registered = await HandleAsync(new GetGatewayDevicesQuery(query.GatewayMac), cancellationToken);
+        var registered = await HandleAsync(new GetGatewayDevicesQuery(query.GatewayMac), cancellationToken, includeCredentialHashes, plantations);
         return new EdgeRegistryResponse(
             registered.GatewayMac,
             registered.Devices.Select(value => new RegistryIotDeviceResponse(
@@ -59,6 +72,15 @@ public class DeviceQueryService(IEdgeGatewayRepository gateways, IIotDeviceRepos
                 value.IsProvisioned,
                 value.IsActive)).ToArray());
     }
+
+    public async Task<bool> HasAuthorizedDeviceAsync(string mac, IReadOnlySet<long> plantations, CancellationToken cancellationToken)
+    {
+        var gateway = await RequiredGatewayAsync(mac, cancellationToken);
+        return (await devices.ListByGatewayAsync(gateway.MacAddress, cancellationToken)).Any(d => d.IsActive && plantations.Contains(d.PlantationId));
+    }
+
+    public async Task<bool> IsGatewayOwnerAsync(string mac, long ownerUserId, CancellationToken cancellationToken) =>
+        ownerUserId > 0 && (await RequiredGatewayAsync(mac, cancellationToken)).OwnerUserId == ownerUserId;
 
     private async Task<EdgeGateway> RequiredGatewayAsync(string mac, CancellationToken cancellationToken) =>
         await gateways.FindByMacAsync(EdgeGateway.NormalizeMac(mac), cancellationToken, tracking: false)
