@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<UserDeletionEventHandler>();
         services.AddHostedService<OutboxPublisher>();
         services.AddHostedService<UserDeletionConsumer>();
+        services.AddHostedService<SensorReadingsIngestedConsumer>();
         return services;
     }
 }
