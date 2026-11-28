@@ -18,6 +18,10 @@ La respuesta de registro puede exponer el valor sin procesar de CloudKey/bootstr
 
 Device no persiste lecturas de sensores. Las URL públicas de lecturas son rutas de compatibilidad que el Gateway dirige a Ingestion.
 
+Los agrónomos consultan únicamente dispositivos de plantaciones con afiliación activa en Crop. Cada consulta requiere `CropService:BaseUrl`, que por defecto no está configurado y deniega el acceso ante errores. El token del solicitante se envía únicamente al servicio configurado, sin seguir redirecciones. En producción, los operadores deben configurar un endpoint confiable y proteger el transporte del token mediante TLS autenticado o una red de confianza equivalente. Compose local usa `http://crop-api:8080`. Los roles desconocidos reciben `403`; los administradores conservan acceso global y los palmicultores únicamente a sus propios gateways.
+
+La conectividad se calcula con la última hora de ingestión de servidor recibida por `ingestion.sensor-readings-ingested.v1`, con una ventana de un minuto; registrar un gateway o recibir un heartbeat no demuestra ingestión. RabbitMQ debe estar habilitado y compartir el intercambio con Ingestion. La consulta requiere autenticación: administradores ven todos los gateways y palmicultores solo los propios. Los agrónomos pueden consultar conectividad cuando el gateway tiene al menos un dispositivo activo en una plantación afiliada. Las entregas duplicadas o fuera de orden no retroceden la fecha. **Limitación:** Ingestion no publica un evento para un lote duplicado, de modo que reenviar únicamente lotes duplicados no renueva la conectividad.
+
 ## Ejecución local
 
 1. Copiar `.env.example` a `.env`.

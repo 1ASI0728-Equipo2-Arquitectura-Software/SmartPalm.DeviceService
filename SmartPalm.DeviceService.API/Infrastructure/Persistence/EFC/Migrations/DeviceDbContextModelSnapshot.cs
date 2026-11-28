@@ -49,6 +49,10 @@ namespace SmartPalm.DeviceService.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_connectivity_check_at");
 
+                    b.Property<DateTime?>("LastIngestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_ingested_at");
+
                     b.Property<DateTime?>("LastSyncAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_sync_at");
