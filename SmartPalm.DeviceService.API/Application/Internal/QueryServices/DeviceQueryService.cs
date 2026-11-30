@@ -7,7 +7,7 @@ namespace SmartPalm.DeviceService.Application.Services;
 
 public class DeviceQueryService(IEdgeGatewayRepository gateways, IIotDeviceRepository devices)
 {
-    private static readonly TimeSpan ConnectivityTimeout = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan ConnectivityTimeout = TimeSpan.FromMinutes(3);
 
     public async Task<IReadOnlyList<ConnectivityStatusResponse>> HandleAsync(
         GetAllEdgeGatewaysQuery query,
