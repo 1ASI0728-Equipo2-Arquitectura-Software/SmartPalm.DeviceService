@@ -62,4 +62,12 @@ public class IotDevice
     }
 
     public void Revoke() => IsActive = false;
+
+    public void UpdateAssignment(long plantationId, long sectorId)
+    {
+        if (plantationId <= 0) throw new ArgumentOutOfRangeException(nameof(plantationId), "PlantationId must be positive.");
+        if (sectorId <= 0) throw new ArgumentOutOfRangeException(nameof(sectorId), "SectorId must be positive.");
+        PlantationId = plantationId;
+        SectorId = sectorId;
+    }
 }
