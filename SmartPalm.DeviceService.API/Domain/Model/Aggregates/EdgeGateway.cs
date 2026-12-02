@@ -41,12 +41,14 @@ public class EdgeGateway
     public bool IsActive { get; private set; }
     public DateTime LastConnectivityCheckAt { get; private set; }
     public DateTime? LastSyncAt { get; private set; }
+    public DateTime? LastIngestedAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     public bool IsConnectedAt(DateTime utcNow, TimeSpan timeout)
     {
         if (timeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(timeout));
-        return LastConnectivityCheckAt >= NormalizeUtc(utcNow).Subtract(timeout);
+        var now = NormalizeUtc(utcNow);
+        return LastIngestedAt is { } ingestedAt && ingestedAt <= now && ingestedAt >= now.Subtract(timeout);
     }
 
     public void RegisterHeartbeat(DateTime occurredAt) => LastConnectivityCheckAt = NormalizeUtc(occurredAt);

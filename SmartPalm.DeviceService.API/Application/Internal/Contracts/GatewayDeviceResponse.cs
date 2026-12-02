@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SmartPalm.DeviceService.Application.Contracts;
 
 public record GatewayDeviceResponse(
@@ -5,6 +7,6 @@ public record GatewayDeviceResponse(
     long OwnerUserId = 0,
     long PlantationId = 0,
     long SectorId = 0,
-    string BootstrapCredentialHash = "",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? BootstrapCredentialHash = null,
     bool IsProvisioned = false,
     bool IsActive = true);

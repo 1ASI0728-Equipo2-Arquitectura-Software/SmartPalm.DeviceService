@@ -22,4 +22,24 @@ public class AdminIotDevicesController(DeviceCommandService commands) : Controll
         await commands.RevokeIotProvisioningAsync(iotMac, cancellationToken);
         return Ok(new { iotMac, isProvisioned = false });
     }
+
+    [HttpPatch("{iotMac}")]
+    public async Task<IActionResult> UpdateIotDevice(
+        string iotMac,
+        UpdateIotDeviceResource resource,
+        CancellationToken cancellationToken)
+    {
+        var updated = await commands.UpdateIotDeviceAsync(
+            iotMac, resource.PlantationId, resource.SectorId, cancellationToken);
+        return Ok(updated);
+    }
+
+    [HttpDelete("{iotMac}")]
+    public async Task<IActionResult> DeleteIotDevice(string iotMac, CancellationToken cancellationToken)
+    {
+        await commands.DeleteIotDeviceAsync(iotMac, cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateIotDeviceResource(long PlantationId, long SectorId);

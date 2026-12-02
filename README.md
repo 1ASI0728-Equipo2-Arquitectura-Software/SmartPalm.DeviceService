@@ -18,6 +18,10 @@ La respuesta de registro puede exponer el valor sin procesar de CloudKey/bootstr
 
 Device no persiste lecturas de sensores. Las URL públicas de lecturas son rutas de compatibilidad que el Gateway dirige a Ingestion.
 
+Los agrónomos consultan únicamente dispositivos de plantaciones con afiliación activa en Crop. Cada consulta requiere `CropService:BaseUrl`, que por defecto no está configurado y deniega el acceso ante errores. El token del solicitante se envía únicamente al servicio configurado, sin seguir redirecciones. En producción, los operadores deben configurar un endpoint confiable y proteger el transporte del token mediante TLS autenticado o una red de confianza equivalente. Compose local usa `http://crop-api:8080`. Los roles desconocidos reciben `403`; los administradores conservan acceso global y los palmicultores únicamente a sus propios gateways.
+
+La conectividad se calcula con la última hora de ingestión de servidor recibida por `ingestion.sensor-readings-ingested.v1`, con una ventana de un minuto; registrar un gateway o recibir un heartbeat no demuestra ingestión. RabbitMQ debe estar habilitado y compartir el intercambio con Ingestion. La consulta requiere autenticación: administradores ven todos los gateways y palmicultores solo los propios. Los agrónomos pueden consultar conectividad cuando el gateway tiene al menos un dispositivo activo en una plantación afiliada. Las entregas duplicadas o fuera de orden no retroceden la fecha. **Limitación:** Ingestion no publica un evento para un lote duplicado, de modo que reenviar únicamente lotes duplicados no renueva la conectividad.
+
 ## Ejecución local
 
 1. Copiar `.env.example` a `.env`.
@@ -30,6 +34,41 @@ Para levantar también RabbitMQ y la API en contenedores se pueden activar los p
 de contenedor.
 
 La API queda en `http://localhost:5103`.
+
+## Despliegue con Coolify
+
+Para un despliegue mediante Docker Compose en Coolify, configurar el build pack como
+`Dockerfile` y usar `compose.coolify.yaml` como composición opcional. El contenedor
+publica el puerto interno `8080` y expone `/health/live` y `/health/ready`.
+
+Registrar las siguientes variables en Coolify como secretos o variables de ejecución;
+no colocar contraseñas reales en el repositorio:
+
+```text
+ASPNETCORE_ENVIRONMENT=Production
+ASPNETCORE_URLS=http://+:8080
+DEVICE_DB_HOST=<ip-privada-vultr-2>
+DEVICE_DB_PORT=5432
+DEVICE_DB_NAME=smartpalm_device
+DEVICE_DB_USERNAME=<usuario-database>
+DEVICE_DB_PASSWORD=<password-database>
+JWT_ISSUER=smartpalm.identity
+JWT_AUDIENCE=smartpalm.clients
+JWT_KEY=<misma-clave-de-identity-service-de-al-menos-32-caracteres>
+RABBITMQ_ENABLED=true
+RABBITMQ_URI=amqp://<usuario>:<password>@<ip-privada-vultr-2>:5672/
+RABBITMQ_EXCHANGE=smartpalm.events
+```
+
+La aplicación ejecuta las migraciones EF Core al iniciar. Coolify debe configurar
+`/health/ready` como health check y no debe publicar el puerto 8080 públicamente.
+El API Gateway es el único punto HTTP público.
+
+Ejemplo local de la composición de Coolify:
+
+```powershell
+docker compose --env-file .env -f compose.coolify.yaml up -d --build
+```
 
 ## Verificación
 

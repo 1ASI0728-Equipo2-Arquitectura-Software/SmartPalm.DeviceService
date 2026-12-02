@@ -124,6 +124,34 @@ public class DeviceCommandService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<GatewayDeviceResponse> UpdateIotDeviceAsync(
+        string iotMac,
+        long plantationId,
+        long sectorId,
+        CancellationToken cancellationToken)
+    {
+        var device = await devices.FindForUpdateAsync(iotMac, cancellationToken)
+            ?? throw new KeyNotFoundException("IoT Device not found.");
+        device.UpdateAssignment(plantationId, sectorId);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return new GatewayDeviceResponse(
+            device.MacAddress,
+            device.OwnerUserId,
+            device.PlantationId,
+            device.SectorId,
+            null,
+            device.IsProvisioned,
+            device.IsActive);
+    }
+
+    public async Task DeleteIotDeviceAsync(string iotMac, CancellationToken cancellationToken)
+    {
+        var device = await devices.FindForUpdateAsync(iotMac, cancellationToken)
+            ?? throw new KeyNotFoundException("IoT Device not found.");
+        devices.RemoveRange([device]);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task RegisterSynchronizationAsync(
         RegisterGatewaySynchronizationCommand command,
         CancellationToken cancellationToken)
